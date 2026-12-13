@@ -30,3 +30,16 @@ Testler örnek yanıtlarla çalışır. / The tests use simulated Ollama respons
 ```sh
 python3 -m unittest -v
 ```
+
+## Rust sıralaması / Rank runs
+
+Önce kurgu örneği çalıştır. İlk sırada quick görünür. Kendi ölçümlerin için son iki komutta aynı soru kümesini ve donanımı kullan.
+
+The Rust reader ranks individual runs by fraction correct, then lowest median latency, then tag. Missing speed or VRAM appears as a dash. Only compare runs on the same prompts and hardware. The example contains fictional scores.
+
+~~~sh
+cargo test --locked
+cargo run --locked --quiet < example.jsonl
+python3 bench.py MODEL_A MODEL_B --repeat 3 > results.jsonl
+cargo run --locked --quiet < results.jsonl
+~~~

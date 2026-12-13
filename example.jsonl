@@ -1,0 +1,3 @@
+{"model":"small","passed":2,"total":3,"median_s":0.32,"tokens_per_s":null,"vram_mib":null}
+{"model":"steady","passed":6,"total":6,"median_s":1.2,"tokens_per_s":21,"vram_mib":4210}
+{"model":"quick","passed":3,"total":3,"median_s":0.86,"tokens_per_s":39.1,"vram_mib":3620}

@@ -16,3 +16,17 @@ python3 bench.py MODEL_A --cases ../ollama-models/benchmarks/smoke.jsonl
 `vram_mib` son yanıttan sonra örneklenir. `non_vram_mib` sunucunun bildirdiği model boyutundan VRAM payını çıkarır. Bu tahmin süreç RAM’ini veya tepe tüketimi ölçmez. Etiket eşleşmezse iki değer de `null` olur.
 
 Memory is a post-run sample from [Ollama's running model list](https://docs.ollama.com/api/ps). The non-VRAM estimate is model size minus reported VRAM, distinct from process RSS and peak usage. Missing tags yield null values.
+
+## Üretim hızı / Generation speed
+
+`tokens_per_s` toplam üretilen token sayısını modelin yanıt üretim süresine böler. Isınma turu hariçtir. Geçerli sayaç yoksa sonuç `null` olur.
+
+Compare `median_s` for end-to-end latency and `tokens_per_s` for generation throughput. The latter divides total output tokens by total evaluation seconds across the `throughput_samples` valid responses. For example, 10 tokens in 1 second and 60 in 3 seconds yield 17.5 tokens/s. Different tokenizers can split the same text differently.
+
+## Testler / Tests
+
+Testler örnek yanıtlarla çalışır. / The tests use simulated Ollama responses.
+
+```sh
+python3 -m unittest -v
+```

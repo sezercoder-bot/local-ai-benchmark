@@ -1,0 +1,3 @@
+{"prompt":"Yalnızca sonucu yaz. 17 çarpı 4 kaçtır?","expected":"68"}
+{"prompt":"Return the last item only in [3, 7, 11].","expected":"11"}
+{"prompt":"Write ANKARA in lowercase with no other text.","expected":"ankara"}

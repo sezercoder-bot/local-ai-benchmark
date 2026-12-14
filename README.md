@@ -43,3 +43,13 @@ cargo run --locked --quiet < example.jsonl
 python3 bench.py MODEL_A MODEL_B --repeat 3 > results.jsonl
 cargo run --locked --quiet < results.jsonl
 ~~~
+
+### Bellek ve doğruluk sınırları / Resource filters
+
+~~~sh
+cargo run --locked -- --max-vram 4096 --min-percent 80 < example.jsonl
+~~~
+
+Örnekte yalnızca quick kalır. VRAM sınırı kullanıldığında ölçümü olmayan satırlar elenir. Eşikler dahildir.
+
+Use Rust 1.82+ with a current Cargo. Filtering uses the recorded VRAM sample in MiB and the exact score fraction. A run with unknown memory is excluded when a cap is set. A sample cannot predict peak usage.

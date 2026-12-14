@@ -66,7 +66,41 @@ fn rank(reader: impl BufRead) -> Result<Vec<Run>, String> {
     });
     Ok(rows)
 }
+#[derive(Default)]
+struct Limits {
+    vram: Option<u64>,
+    min_percent: u64,
+}
+impl Limits {
+    fn parse(args: &[String]) -> Result<Self, &'static str> {
+        let mut out = Self::default();
+        for pair in args.chunks(2) {
+            let n = pair
+                .get(1)
+                .and_then(|s| s.parse::<u64>().ok())
+                .ok_or("Expected a non-negative integer")?;
+            match pair[0].as_str() {
+                "--max-vram" => out.vram = Some(n),
+                "--min-percent" if n <= 100 => out.min_percent = n,
+                _ => return Err("Use --max-vram MiB or --min-percent 0..100"),
+            }
+        }
+        Ok(out)
+    }
+    fn accepts(&self, run: &Run) -> bool {
+        self.vram
+            .is_none_or(|cap| run.vram.is_some_and(|used| used <= cap))
+            && (run.passed as u128) * 100 >= (run.total as u128) * (self.min_percent as u128)
+    }
+}
 fn main() -> ExitCode {
+    let limits = match Limits::parse(&std::env::args().skip(1).collect::<Vec<_>>()) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
+    };
     let rows = match rank(io::stdin().lock()) {
         Ok(rows) => rows,
         Err(e) => {
@@ -75,7 +109,7 @@ fn main() -> ExitCode {
         }
     };
     println!("RANK\tMODEL\tSCORE\tMEDIAN_S\tTOKENS/S\tVRAM_MIB");
-    for (i, r) in rows.iter().enumerate() {
+    for (i, r) in rows.iter().filter(|r| limits.accepts(r)).enumerate() {
         let speed = r.speed.map_or("-".into(), |n| format!("{n:.2}"));
         let mem = r.vram.map_or("-".into(), |n| n.to_string());
         println!(
@@ -94,6 +128,19 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn filters() {
+        let r = rank(include_bytes!("../example.jsonl").as_slice()).unwrap();
+        let limits = Limits::parse(&["--max-vram".into(), "3620".into()]).unwrap();
+        assert!(limits.accepts(&r[0]));
+        assert!(!limits.accepts(&r[1]) && !limits.accepts(&r[2]));
+        assert!(!Limits {
+            min_percent: 67,
+            vram: None
+        }
+        .accepts(&r[2]));
+        assert!(Limits::parse(&["--min-percent".into(), "101".into()]).is_err());
+    }
     #[test]
     fn sorting() {
         let r = rank(include_bytes!("../example.jsonl").as_slice()).unwrap();

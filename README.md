@@ -53,3 +53,14 @@ cargo run --locked -- --max-vram 4096 --min-percent 80 < example.jsonl
 Örnekte yalnızca quick kalır. VRAM sınırı kullanıldığında ölçümü olmayan satırlar elenir. Eşikler dahildir.
 
 Use Rust 1.82+ with a current Cargo. Filtering uses the recorded VRAM sample in MiB and the exact score fraction. A run with unknown memory is excluded when a cap is set. A sample cannot predict peak usage.
+
+## VRAM bütçesi / Pareto comparison
+
+~~~sh
+node frontier.mjs example.jsonl 6144
+node --test frontier.test.mjs
+~~~
+
+Aynı sorular ve ayarlarla toplanmış sonuçları kullan. Örnekte quick, steady ile aynı doğruluk oranına daha düşük gecikme ve VRAM kullanımıyla ulaşır. Bellek ölçümü eksik olan small ayrı listelenir.
+
+Node.js 20+ compares accuracy, median seconds and measured VRAM. Ties stay visible. Each dominated entry names the alternatives that match or improve every metric and strictly improve at least one. A measured snapshot is not a guarantee of peak memory use.

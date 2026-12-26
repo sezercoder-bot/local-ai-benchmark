@@ -62,12 +62,38 @@ def benchmark(tag, cases, repeat):
                 non_vram_mib=cpu, vram_mib=gpu)
 
 
-def main():
+def format_json_summary(rows):
+    """Return benchmark summary rows formatted as indented JSON."""
+    return json.dumps({"results": rows}, indent=2) + "\n"
+
+
+def format_markdown_summary(rows):
+    """Return benchmark summary rows formatted as a Markdown table."""
+    lines = [
+        "| Model | Passed | Total | Accuracy | Median (s) | Tokens/s | VRAM (MiB) | Non-VRAM (MiB) |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in rows:
+        total = row["total"]
+        accuracy = f"{(row['passed'] / total) * 100:.1f}%" if total else "-"
+        tps = f"{row['tokens_per_s']:.2f}" if row["tokens_per_s"] is not None else "-"
+        vram = str(row["vram_mib"]) if row["vram_mib"] is not None else "-"
+        non_vram = str(row["non_vram_mib"]) if row["non_vram_mib"] is not None else "-"
+        lines.append(
+            f"| {row['model']} | {row['passed']} | {total} | {accuracy} "
+            f"| {row['median_s']:.4f} | {tps} | {vram} | {non_vram} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tags", nargs="+")
     parser.add_argument("--cases", type=Path, default=Path(__file__).with_name("cases.jsonl"))
     parser.add_argument("--repeat", type=int, default=3, choices=range(1, 21))
-    args = parser.parse_args()
+    parser.add_argument("--json-out", type=Path, help="Write JSON summary to file")
+    parser.add_argument("--md-out", type=Path, help="Write Markdown summary table to file")
+    args = parser.parse_args(argv)
     try:
         cases = [json.loads(line) for line in args.cases.read_text(encoding="utf-8-sig").splitlines()
                  if line.strip()]
@@ -75,8 +101,15 @@ def main():
                             or any(not isinstance(case.get(k), str) or not case[k].strip()
                                    for k in ("prompt", "expected")) for case in cases):
             parser.error("Use nonempty exact-match cases with prompt and expected strings")
+        rows = []
         for tag in args.tags:
-            print(json.dumps(benchmark(tag, cases, args.repeat)), flush=True)
+            row = benchmark(tag, cases, args.repeat)
+            rows.append(row)
+            print(json.dumps(row), flush=True)
+        if args.json_out:
+            args.json_out.write_text(format_json_summary(rows), encoding="utf-8")
+        if args.md_out:
+            args.md_out.write_text(format_markdown_summary(rows), encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
 
